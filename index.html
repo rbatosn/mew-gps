@@ -139,7 +139,7 @@
       bubbleYOffset: 0.0,  // 비눗방울 중심 높이 미세 조정(m)
       videoWidth: 3.0,      // 영상 가로 길이(m)
       modelYOffset: 0.35,   // 기본 높이에서 뮤를 위로 이동(m)
-      videoGap: 0.20,       // 뮤의 밑면과 영상 윗변 사이 간격(m)
+      videoGap: 0.45,       // 비눗방울 밑면과 영상 윗변 사이 간격(m)
       videoDepth: 0.0,      // 영상: 이미지 앞(m)
       modelDepth: 0.03,     // 모델 뒷면과 영상 평면 사이 여유(m)
       modelRotationY: 0,    // 카메라를 향하는 모델의 추가 Y축 회전(라디안)
@@ -361,7 +361,11 @@
         }
       }
       if (e.videoPlane) {
-        e.videoPlane.position.set(0, modelBase - cfg.videoGap - e.videoH / 2, cfg.videoDepth);
+        const b = e.bubbleBounds;
+        // 모델이 로드되면 비눗방울의 실제 하단을 기준으로 영상을 아래에 배치.
+        const bubbleH = b ? b.diameter * cfg.bubbleScale * Math.max(1, 1 / e.imageAspect) : 0;
+        const bubbleBottom = b ? b.y + cfg.bubbleYOffset - bubbleH / 2 : modelBase;
+        e.videoPlane.position.set(0, Math.min(modelBase, bubbleBottom) - cfg.videoGap - e.videoH / 2, cfg.videoDepth);
       }
     }
 
