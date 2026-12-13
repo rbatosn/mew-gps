@@ -2,8 +2,8 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <title>공원 AR</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Mythical Pokémon · Mew</title>
 
   <script type="importmap">
   {
@@ -16,98 +16,81 @@
   </script>
 
   <style>
-    * {
-      box-sizing: border-box;
+    * { box-sizing: border-box; }
+    :root {
+      color-scheme: dark;
+      --ink: #fff9ff;
+      --muted: #e5d9e9;
+      --pink: #ffc4e6;
+      --glass: rgba(32, 22, 43, .72);
+      --line: rgba(255, 232, 249, .24);
     }
-
-    body {
-      margin: 0;
-      background: #000;
-      overflow: hidden;
-      font-family: sans-serif;
-    }
-
-    /* z-index: LocAR 3D 캔버스가 999 이므로 화면 UI 는 그보다 크게 둡니다 */
-    #status {
-      position: fixed;
-      top: 15px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 2000;
-      padding: 10px 16px;
-      color: white;
-      background: #222c;
-      border-radius: 20px;
-      font-size: 13px;
-      white-space: nowrap;
-      pointer-events: none;
-    }
-
-    #startButton {
-      display: none;
-      position: fixed;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      z-index: 2000;
-      padding: 16px 26px;
-      border: 0;
-      border-radius: 12px;
-      background: white;
-      font-size: 17px;
-    }
-
-    #soundButton {
-      display: none;
-      position: fixed;
-      top: 60px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 2000;
-      padding: 10px 18px;
-      border: 0;
-      border-radius: 20px;
-      background: white;
-      color: #222;
-      font-size: 14px;
-      font-weight: bold;
-      touch-action: manipulation;
-    }
-
-    #controls {
-      position: fixed;
-      bottom: 25px;
-      left: 0;
-      right: 0;
-      z-index: 2000;
-      display: flex;
-      justify-content: center;
-      gap: 12px;
-    }
-
-    #controls button {
-      padding: 10px 16px;
-      border: 0;
-      border-radius: 20px;
-      background: #000;
-      color: white;
-      font-size: 13px;
-      white-space: nowrap;
-      touch-action: manipulation;
-    }
+    body { margin: 0; background: #000; overflow: hidden; color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    /* 화면 UI만 변경. LocAR 캔버스보다 위에 배치하고 중앙은 비워 둡니다. */
+    .hud { position: fixed; z-index: 2000; left: 16px; right: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; pointer-events: none; }
+    .top-hud { top: calc(12px + env(safe-area-inset-top, 0px)); align-items: flex-start; }
+    .bottom-hud { bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+    .glass { background: var(--glass); border: 1px solid var(--line); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 5px 20px rgba(12, 5, 20, .18); }
+    .brand { min-width: 0; max-width: 100%; padding: 11px 14px 10px; border-radius: 18px; }
+    .eyebrow { display: flex; align-items: center; gap: 6px; font-size: 9px; font-weight: 700; letter-spacing: .14em; color: var(--pink); line-height: 1; }
+    .eyebrow svg { width: 12px; height: 12px; flex-shrink: 0; }
+    h1 { margin: 5px 0 7px; font-size: clamp(16px, 4.5vw, 21px); font-weight: 750; letter-spacing: -.04em; line-height: 1.05; }
+    #status { display: flex; align-items: center; gap: 6px; font-size: 11px; line-height: 1.35; color: var(--muted); overflow-wrap: anywhere; }
+    #status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #e5d9e9; flex: 0 0 6px; }
+    #status[data-state="search"]::before { background: #e1caff; animation: pulse 1.7s ease-in-out infinite; }
+    #status[data-state="found"]::before { background: var(--pink); box-shadow: 0 0 9px #ffaddd; }
+    #status[data-state="error"]::before { background: #ff987c; }
+    @keyframes pulse { 50% { opacity: .45; } }
+    button { font: inherit; color: var(--ink); cursor: pointer; touch-action: manipulation; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
+    button:focus-visible { outline: 2px solid var(--pink); outline-offset: 3px; }
+    .icon-button { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 17px; padding: 0; flex: 0 0 48px; }
+    .icon-button svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .icon-button:active { transform: scale(.94); background: rgba(119, 65, 110, .85); }
+    #soundButton { display: none; }
+    #soundButton svg { vertical-align: middle; }
+    #soundButton[aria-pressed="true"] { color: var(--pink); }
+    #soundButton .sound-on, #soundButton[aria-pressed="true"] .sound-off { display: none; }
+    #soundButton[aria-pressed="true"] .sound-on { display: inline; }
+    .encounter { display: flex; align-items: center; gap: 11px; min-width: 0; border-radius: 18px; padding: 10px 13px 10px 10px; }
+    .signal { width: 34px; height: 34px; display: grid; place-items: center; flex-shrink: 0; border: 1px solid rgba(255,196,230,.42); border-radius: 50%; color: var(--pink); background: rgba(255,196,230,.09); }
+    .signal svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+    #encounter[data-found="true"] .signal { box-shadow: inset 0 0 12px rgba(255,196,230,.16), 0 0 12px rgba(255,196,230,.18); }
+    #encounter-label { font-size: 9px; line-height: 1.15; color: var(--pink); font-weight: 700; letter-spacing: .12em; }
+    #encounter-name { margin-top: 3px; font-size: 17px; font-weight: 750; letter-spacing: -.03em; line-height: 1.05; }
+    .distance { display: flex; flex-direction: column; gap: 4px; padding-left: 12px; border-left: 1px solid var(--line); align-self: stretch; justify-content: center; white-space: nowrap; }
+    .distance-label { font-size: 9px; color: var(--muted); font-weight: 650; letter-spacing: .08em; }
+    #distance-value { font-size: 15px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
+    #startButton { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 2001; padding: 15px 22px; border: 1px solid var(--line); border-radius: 16px; background: #f4d4eb; color: #39233d; font-size: 15px; font-weight: 700; white-space: nowrap; }
+    #discovery { position: fixed; z-index: 2000; top: calc(106px + env(safe-area-inset-top, 0px)); left: 50%; transform: translate(-50%, -8px); max-width: calc(100% - 32px); padding: 9px 14px; border-radius: 14px; color: var(--pink); font-size: 10px; font-weight: 750; letter-spacing: .13em; white-space: nowrap; opacity: 0; transition: opacity .3s, transform .3s; pointer-events: none; }
+    #discovery.visible { opacity: 1; transform: translate(-50%, 0); }
+    @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+    @media (max-width: 340px) { .hud { left: 10px; right: 10px; gap: 8px; } .brand { padding: 10px; } .encounter { gap: 7px; padding: 9px; } .distance { padding-left: 8px; } }
   </style>
 </head>
 
 <body>
 
-  <div id="status">AR 준비 중...</div>
-
-  <button id="startButton">카메라 시작</button>
-  <button id="soundButton">소리 켜기</button>
-
-  <div id="controls">
-    <button id="reset">초기화</button>
-  </div>
+  <header class="hud top-hud">
+    <div class="brand glass">
+      <div class="eyebrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 0c1.6 7.3 4.7 10.4 12 12-7.3 1.6-10.4 4.7-12 12C10.4 16.7 7.3 13.6 0 12 7.3 10.4 10.4 7.3 12 0Z"/></svg> FIELD EXPLORATION</div>
+      <h1>Mythical Pokémon</h1>
+      <div id="status" data-state="search" role="status" aria-live="polite">AR 준비 중…</div>
+    </div>
+    <button id="soundButton" class="icon-button glass" type="button" aria-label="소리 켜기" aria-pressed="false" title="소리 켜기">
+      <svg class="sound-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z M16 9l5 6m0-6-5 6"/></svg>
+      <svg class="sound-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg>
+    </button>
+  </header>
+  <div id="discovery" class="glass" aria-hidden="true">✦ MYTHICAL POKÉMON DISCOVERED</div>
+  <button id="startButton" type="button">카메라 다시 시작</button>
+  <footer id="controls" class="hud bottom-hud">
+    <div id="encounter" class="encounter glass" data-found="false">
+      <span class="signal" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5" stroke-dasharray="2 2"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg></span>
+      <div><div id="encounter-label">MYTHICAL SIGNAL</div><div id="encounter-name">탐색 중</div></div>
+      <div class="distance"><span class="distance-label">DISTANCE</span><span id="distance-value">— m</span></div>
+    </div>
+    <button id="reset" class="icon-button glass" type="button" aria-label="AR 초기화" title="AR 초기화"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+  </footer>
 
   <script type="module">
 
@@ -118,6 +101,19 @@
     const status = document.getElementById("status");
     const startButton = document.getElementById("startButton");
     const soundButton = document.getElementById("soundButton");
+    const encounter = document.getElementById("encounter");
+    const encounterLabel = document.getElementById("encounter-label");
+    const encounterName = document.getElementById("encounter-name");
+    const distanceValue = document.getElementById("distance-value");
+    const discovery = document.getElementById("discovery");
+    let discovered = false;
+    let discoveryTimer;
+
+    function setStatus(message, state = "search") {
+      if (status.textContent !== String(message)) status.textContent = String(message);
+      status.dataset.state = state;
+    }
+
 
 
     // ▼▼▼ 이 오브젝트의 위치: GPS 측정 페이지에서 구한 평균 위도(lat), 경도(lng)를 넣으세요 ▼▼▼
@@ -201,30 +197,36 @@
       });
     }
 
-    // 상단 상태 표시
+    // 사용자용 상태 표시 (AR 위치, 로딩 및 재생 로직은 변경하지 않음)
     function renderStatus() {
-      const parts = [];
-
-      if (rawAccuracy === null) {
-        parts.push("GPS 찾는 중...");
-      } else {
-        parts.push("GPS 오차 " + rawAccuracy.toFixed(1) + "m" +
-                   (rawAccuracy > cfg.gpsMinAccuracy ? " (기준 초과)" : ""));
-      }
-
       let nearest = null;
       objects.forEach((o) => {
         if (o.d !== undefined && (!nearest || o.d < nearest.d)) nearest = o;
       });
-      if (nearest) parts.push("오브젝트 " + nearest.d.toFixed(1) + "m");
+      const entry = nearest ? active.get(nearest.id) : null;
+      const found = !!(entry && entry.hasModel);
+      const missing = !!(entry && (entry.fail.model || entry.fail.image || entry.fail.video));
+      distanceValue.textContent = nearest && Number.isFinite(nearest.d) ? nearest.d.toFixed(1) + " m" : "— m";
+      encounter.dataset.found = String(found);
+      encounterLabel.textContent = found ? "NO. 0151 · PSYCHIC" : "MYTHICAL SIGNAL";
+      encounterName.textContent = found ? "Mew · 뮤" : "탐색 중";
 
-      let missing = 0;
-      active.forEach((e) => {
-        if (e.fail.model || e.fail.image) missing++;
-      });
-      parts.push("표시 " + active.size + "/" + objects.length + (missing ? " 파일 없음" : ""));
+      if (missing) setStatus("일부 콘텐츠를 불러오지 못했어요", "error");
+      else if (rawAccuracy !== null && rawAccuracy > cfg.gpsMinAccuracy) setStatus("GPS 신호가 약해요", "search");
+      else if (found) setStatus("환상의 포켓몬 발견", "found");
+      else if (!user) setStatus("현재 위치 확인 중…", "search");
+      else if (entry) setStatus("뮤의 신호를 불러오는 중…", "search");
+      else setStatus("뮤가 있는 곳으로 이동하세요", "search");
 
-      status.textContent = parts.join(" · ");
+      if (found && !discovered) {
+        clearTimeout(discoveryTimer);
+        discovery.classList.add("visible");
+        discoveryTimer = setTimeout(() => discovery.classList.remove("visible"), 2200);
+      } else if (!found && discovered) {
+        clearTimeout(discoveryTimer);
+        discovery.classList.remove("visible");
+      }
+      discovered = found;
     }
 
 
@@ -253,7 +255,10 @@
     }
 
     function updateSoundButton() {
-      soundButton.textContent = soundEnabled ? "소리 끄기" : "소리 켜기";
+      const label = soundEnabled ? "소리 끄기" : "소리 켜기";
+      soundButton.setAttribute("aria-label", label);
+      soundButton.setAttribute("aria-pressed", String(soundEnabled));
+      soundButton.title = label;
     }
 
     function startVideo(entry) {
@@ -300,7 +305,7 @@
         videoState.texture = texture;
         videoState.plane = plane;
 
-        soundButton.style.display = "block";
+        soundButton.style.display = "grid";
         updateSoundButton();
 
         video.play().catch((error) => {
@@ -447,9 +452,10 @@
           };
           entry.hasModel = true;
           layoutPanels(entry);
+          renderStatus();
         },
         undefined,
-        () => { entry.fail.model = true; }
+        () => { entry.fail.model = true; renderStatus(); }
       );
 
       // 투명 비눗방울 PNG 오버레이
@@ -479,7 +485,7 @@
           layoutPanels(entry);
         },
         undefined,
-        () => { entry.fail.image = true; }
+        () => { entry.fail.image = true; renderStatus(); }
       );
     }
 
@@ -541,7 +547,7 @@
 
       starting = true;
 
-      status.textContent = "카메라 권한 확인 중...";
+      setStatus("카메라 권한 확인 중…");
       startButton.style.display = "none";
 
       try {
@@ -590,7 +596,7 @@
         });
 
         locar.on("gpserror", (e) => {
-          status.textContent = "위치 오류: " + (e.message || e.code);
+          setStatus("위치 오류: " + (e.message || e.code), "error");
         });
 
         await locar.startGps();
@@ -613,7 +619,7 @@
 
         starting = false;
 
-        status.textContent = (error && (error.message || error.code)) || "카메라를 시작할 수 없습니다";
+        setStatus((error && (error.message || error.code)) || "카메라를 시작할 수 없습니다", "error");
         startButton.style.display = "block";
 
       }
